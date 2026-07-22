@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard de Vendas — Porsche</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0c0d0f;
+    --panel:#16181b;
+    --panel-2:#1d2024;
+    --line: #2a2d31;
+    --text:#f2f1ee;
+    --muted:#9a9d a3;
+    --muted:#9a9da3;
+    --red:#c8102e;
+    --red-dim:#8a0c20;
+    --gold:#c9a24b;
+    --green:#3fae6b;
+    --amber:#d9a441;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 500px at 85% -10%, rgba(200,16,46,0.10), transparent 60%),
+      radial-gradient(900px 500px at -10% 0%, rgba(201,162,75,0.06), transparent 60%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1360px;margin:0 auto;padding:28px 28px 60px;}
+
+  /* Header */
+  header{
+    display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:1px solid var(--line);
+    padding-bottom:20px;margin-bottom:24px;
+    gap:20px;flex-wrap:wrap;
+  }
+  .brand-eyebrow{
+    font-family:'Barlow Condensed';
+    text-transform:uppercase;
+    letter-spacing:0.3em;
+    font-size:12px;
+    color:var(--gold);
+    margin:0 0 6px;
+  }
+  h1{
+    font-family:'Barlow Condensed';
+    font-weight:800;
+    font-size:44px;
+    line-height:0.95;
+    margin:0;
+    letter-spacing:0.01em;
+  }
+  h1 span{color:var(--red);}
+  .subtitle{color:var(--muted);font-size:13.5px;margin-top:8px;max-width:520px;}
+  .stamp{
+    text-align:right;font-family:'Barlow Condensed';color:var(--muted);
+    font-size:13px;letter-spacing:0.05em;text-transform:uppercase;
+  }
+  .stamp b{color:var(--text);font-size:15px;display:block;}
+
+  /* Filters */
+  .filters{
+    display:flex;gap:10px;flex-wrap:wrap;
+    margin-bottom:26px;
+  }
+  select, .reset-btn{
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:9px 14px;
+    border-radius:3px;
+    font-family:'Inter';
+    font-size:13px;
+    cursor:pointer;
+    appearance:none;
+    min-width:150px;
+  }
+  select:focus, .reset-btn:focus{outline:1.5px solid var(--red);}
+  .reset-btn{
+    background:transparent;
+    color:var(--gold);
+    border-color:var(--gold);
+    min-width:auto;
+    font-weight:600;
+  }
+  .reset-btn:hover{background:rgba(201,162,75,0.08);}
+
+  /* KPI row */
+  .kpis{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:14px;
+    margin-bottom:22px;
+  }
+  .kpi{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-top:3px solid var(--red);
+    border-radius:4px;
+    padding:18px 20px;
+    position:relative;
+    overflow:hidden;
+  }
+  .kpi.gold{border-top-color:var(--gold);}
+  .kpi.green{border-top-color:var(--green);}
+  .kpi.silver{border-top-color:#9aa0a6;}
+  .kpi-label{
+    font-family:'Barlow Condensed';
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:8px;
+  }
+  .kpi-value{
+    font-family:'Barlow Condensed';
+    font-weight:700;
+    font-size:32px;
+    line-height:1;
+  }
+  .kpi-sub{font-size:12px;color:var(--muted);margin-top:6px;}
+
+  /* Grid layout */
+  .grid{
+    display:grid;
+    grid-template-columns:1.3fr 1fr;
+    gap:16px;
+    margin-bottom:16px;
+  }
+  .grid3{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    gap:16px;
+    margin-bottom:16px;
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:4px;
+    padding:20px;
+  }
+  .panel-title{
+    font-family:'Barlow Condensed';
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    font-size:15px;
+    margin:0 0 4px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .panel-title::before{
+    content:'';
+    width:6px;height:6px;background:var(--red);
+    border-radius:50%;display:inline-block;
+  }
+  .panel-desc{font-size:12px;color:var(--muted);margin-bottom:14px;}
+  .chart-box{position:relative;height:280px;}
+  .chart-box.tall{height:340px;}
+  .chart-box.short{height:220px;}
+
+  /* Table */
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead th{
+    text-align:left;
+    font-family:'Barlow Condensed';
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    font-size:11.5px;
+    color:var(--muted);
+    padding:10px 10px;
+    border-bottom:1px solid var(--line);
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  thead th:hover{color:var(--gold);}
+  tbody td{
+    padding:9px 10px;
+    border-bottom:1px solid rgba(255,255,255,0.04);
+    white-space:nowrap;
+  }
+  tbody tr:hover{background:var(--panel-2);}
+  .badge{
+    display:inline-block;padding:2px 9px;border-radius:20px;
+    font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.03em;
+  }
+  .badge-delivered{background:rgba(63,174,107,0.15);color:var(--green);}
+  .badge-transit{background:rgba(217,164,65,0.15);color:var(--amber);}
+  .badge-pending{background:rgba(154,157,163,0.15);color:#c7c9cd;}
+  .badge-cancelled{background:rgba(200,16,46,0.15);color:#ef5a72;}
+  .badge-other{background:rgba(154,157,163,0.15);color:#c7c9cd;}
+
+  .table-scroll{max-height:360px;overflow-y:auto;}
+  .table-scroll::-webkit-scrollbar{width:8px;}
+  .table-scroll::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px;}
+
+  .table-controls{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;}
+  input[type="text"]{
+    background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    padding:8px 12px;border-radius:3px;font-family:'Inter';font-size:13px;min-width:220px;
+  }
+
+  footer{
+    margin-top:30px;text-align:center;color:var(--muted);font-size:11.5px;
+    letter-spacing:0.05em;text-transform:uppercase;font-family:'Barlow Condensed';
+  }
+
+  @media (max-width: 980px){
+    .kpis{grid-template-columns:repeat(2,1fr);}
+    .grid, .grid3{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <p class="brand-eyebrow">Terrabel · Relatório Comercial</p>
+      <h1>Dashboard de <span>Vendas</span></h1>
+      <p class="subtitle">Visão consolidada das vendas de veículos Porsche — modelos, receita, vendedores e status de entrega.</p>
+    </div>
+    <div class="stamp">
+      Registros carregados<b id="stampCount">—</b>
+    </div>
+  </header>
+
+  <div class="filters">
+    <select id="fModelo"><option value="">Todos os modelos</option></select>
+    <select id="fEstado"><option value="">Todos os estados</option></select>
+    <select id="fPagamento"><option value="">Forma de pagamento</option></select>
+    <select id="fStatus"><option value="">Status de entrega</option></select>
+    <select id="fVendedor"><option value="">Todos os vendedores</option></select>
+    <button class="reset-btn" id="resetBtn">Limpar filtros</button>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">Receita Total</div>
+      <div class="kpi-value" id="kpiReceita">—</div>
+      <div class="kpi-sub" id="kpiReceitaSub">USD, período filtrado</div>
+    </div>
+    <div class="kpi gold">
+      <div class="kpi-label">Veículos Vendidos</div>
+      <div class="kpi-value" id="kpiQtd">—</div>
+      <div class="kpi-sub" id="kpiQtdSub">unidades registradas</div>
+    </div>
+    <div class="kpi silver">
+      <div class="kpi-label">Ticket Médio</div>
+      <div class="kpi-value" id="kpiTicket">—</div>
+      <div class="kpi-sub">preço médio por venda</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">Modelo Líder</div>
+      <div class="kpi-value" id="kpiModelo" style="font-size:24px;">—</div>
+      <div class="kpi-sub" id="kpiModeloSub">por receita</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <p class="panel-title">Receita por Mês</p>
+      <p class="panel-desc">Faturamento total agrupado por mês da venda</p>
+      <div class="chart-box tall"><canvas id="chartMonth"></canvas></div>
+    </div>
+    <div class="panel">
+      <p class="panel-title">Status de Entrega</p>
+      <p class="panel-desc">Distribuição das vendas por status</p>
+      <div class="chart-box tall"><canvas id="chartStatus"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <p class="panel-title">Receita por Modelo</p>
+      <p class="panel-desc">Top 10 modelos por faturamento acumulado</p>
+      <div class="chart-box tall"><canvas id="chartModelo"></canvas></div>
+    </div>
+    <div class="panel">
+      <p class="panel-title">Forma de Pagamento</p>
+      <p class="panel-desc">Participação de cada meio de pagamento</p>
+      <div class="chart-box tall"><canvas id="chartPagamento"></canvas></div>
+    </div>
+  </div>
+
+  <div class="grid3">
+    <div class="panel">
+      <p class="panel-title">Top Vendedores</p>
+      <p class="panel-desc">Receita gerada por vendedor</p>
+      <div class="chart-box"><canvas id="chartVendedor"></canvas></div>
+    </div>
+    <div class="panel">
+      <p class="panel-title">Vendas por Estado</p>
+      <p class="panel-desc">Top 10 estados por nº de vendas</p>
+      <div class="chart-box"><canvas id="chartEstado"></canvas></div>
+    </div>
+    <div class="panel">
+      <p class="panel-title">Preço vs. Quilometragem</p>
+      <p class="panel-desc">Cada ponto é um veículo vendido</p>
+      <div class="chart-box"><canvas id="chartScatter"></canvas></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="table-controls">
+      <p class="panel-title" style="margin:0;">Registros de Vendas</p>
+      <input type="text" id="searchBox" placeholder="Buscar cliente, modelo, cidade...">
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th data-key="ID Venda">ID</th>
+            <th data-key="Data da Venda">Data</th>
+            <th data-key="Cliente">Cliente</th>
+            <th data-key="Modelo Porsche">Modelo</th>
+            <th data-key="Ano do Modelo">Ano</th>
+            <th data-key="Preço de Venda (USD)">Preço (USD)</th>
+            <th data-key="Quilometragem (mi)">Milhas</th>
+            <th data-key="Forma de Pagamento">Pagamento</th>
+            <th data-key="Cidade">Cidade</th>
+            <th data-key="Estado">UF</th>
+            <th data-key="Vendedor">Vendedor</th>
+            <th data-key="Status de Entrega">Status</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>Dashboard gerado a partir de vendas_porsche_formatado.xlsx</footer>
+</div>
+
+<script>
+const RAW_DATA = [{"ID Venda": 6, "Data da Venda": "2024-02-29", "Cliente": "Michael Adams", "Modelo Porsche": "718 Cayman", "Ano do Modelo": 2022, "Preço de Venda (USD)": 79500.0, "Quilometragem (mi)": 9800, "Forma de Pagamento": "Credit Card", "Cidade": "Boston", "Estado": "MA", "Vendedor": "Kevin", "Status de Entrega": "Delivered"}, {"ID Venda": 7, "Data da Venda": "2024-03-14", "Cliente": "Sophia Miller", "Modelo Porsche": "911 Turbo S", "Ano do Modelo": 2024, "Preço de Venda (USD)": 235000.0, "Quilometragem (mi)": 1200, "Forma de Pagamento": "Wire Transfer", "Cidade": "Seattle", "Estado": "WA", "Vendedor": "Amanda Scott", "Status de Entrega": "Delivered"}, {"ID Venda": 8, "Data da Venda": "2024-04-18", "Cliente": "Daniel Jones", "Modelo Porsche": "Cayenne Coupe", "Ano do Modelo": 2023, "Preço de Venda (USD)": 112750.0, "Quilometragem (mi)": 6400, "Forma de Pagamento": "Financing", "Cidade": "Austin", "Estado": "TX", "Vendedor": "Brian Hall", "Status de Entrega": "In Transit"}, {"ID Venda": 9, "Data da Venda": "2024-04-30", "Cliente": "Olivia Brown", "Modelo Porsche": "Macan S", "Ano do Modelo": 2021, "Preço de Venda (USD)": 68900.0, "Quilometragem (mi)": 28, "Forma de Pagamento": "Cash", "Cidade": "Denver", "Estado": "CO", "Vendedor": "Jessica", "Status de Entrega": "Pending"}, {"ID Venda": 10, "Data da Venda": "2024-05-22", "Cliente": "Ethan Wilson", "Modelo Porsche": "Taycan 4S", "Ano do Modelo": 2024, "Preço de Venda (USD)": 121000.0, "Quilometragem (mi)": 0, "Forma de Pagamento": "Bank Transfer", "Cidade": "Los Angeles", "Estado": "CA", "Vendedor": "Thomas King", "Status de Entrega": "Delivered"}, {"ID Venda": 11, "Data da Venda": "2024-08-06", "Cliente": "Ava Martinez", "Modelo Porsche": "Panamera 4", "Ano do Modelo": 2023, "Preço de Venda (USD)": 104500.0, "Quilometragem (mi)": 14500, "Forma de Pagamento": "Credit Card", "Cidade": "Miami", "Estado": "FL", "Vendedor": "Lisa Ray", "Status de Entrega": "Cancelled"}, {"ID Venda": 12, "Data da Venda": "2024-07-11", "Cliente": "Noah Davis", "Modelo Porsche": "911 Carrera S", "Ano do Modelo": 2020, "Preço de Venda (USD)": 96300.0, "Quilometragem (mi)": 41000, "Forma de Pagamento": "Lease", "Cidade": "New York", "Estado": "NY", "Vendedor": "Mark Evans", "Status de Entrega": "Delivered"}, {"ID Venda": 13, "Data da Venda": "2024-07-15", "Cliente": "Isabella Garcia", "Modelo Porsche": "Cayenne E-Hybrid", "Ano do Modelo": 2022, "Preço de Venda (USD)": 89750.0, "Quilometragem (mi)": 11744, "Forma de Pagamento": "Wire Transfer", "Cidade": "San Diego", "Estado": "CA", "Vendedor": "Nancy Reed", "Status de Entrega": "Pending Approval"}, {"ID Venda": 14, "Data da Venda": "2024-08-19", "Cliente": "Liam Rodriguez", "Modelo Porsche": "718 Boxster", "Ano do Modelo": 2021, "Preço de Venda (USD)": 73500.0, "Quilometragem (mi)": 22300, "Forma de Pagamento": "Debit Card", "Cidade": "Chicago", "Estado": "IL", "Vendedor": "George Bell", "Status de Entrega": "Shipped"}, {"ID Venda": 15, "Data da Venda": "2024-09-02", "Cliente": "Mia Hernandez", "Modelo Porsche": "Macan GTS", "Ano do Modelo": 2024, "Preço de Venda (USD)": 95000.0, "Quilometragem (mi)": 3500, "Forma de Pagamento": "Financing", "Cidade": "Phoenix", "Estado": "AZ", "Vendedor": "Helen Brooks", "Status de Entrega": "In Transit"}, {"ID Venda": 16, "Data da Venda": "2024-09-17", "Cliente": "James Lopez", "Modelo Porsche": "Taycan Turbo", "Ano do Modelo": 2023, "Preço de Venda (USD)": 153200.5, "Quilometragem (mi)": 11, "Forma de Pagamento": "ACH Payment", "Cidade": "Dallas", "Estado": "TX", "Vendedor": "Samuel Price", "Status de Entrega": "Delivered"}, {"ID Venda": 17, "Data da Venda": "2024-10-31", "Cliente": "Charlotte Young", "Modelo Porsche": "911 GT3", "Ano do Modelo": 2024, "Preço de Venda (USD)": 241000.0, "Quilometragem (mi)": 750, "Forma de Pagamento": "Wire Transfer", "Cidade": "Las Vegas", "Estado": "NV", "Vendedor": "Peter Ford", "Status de Entrega": "Pending"}, {"ID Venda": 18, "Data da Venda": "2024-05-11", "Cliente": "Benjamin Allen", "Modelo Porsche": "Panamera Turbo S", "Ano do Modelo": 2022, "Preço de Venda (USD)": 132000.0, "Quilometragem (mi)": 19250, "Forma de Pagamento": "Cash", "Cidade": "San Jose", "Estado": "CA", "Vendedor": "Angela Green", "Status de Entrega": "Delivered"}, {"ID Venda": 19, "Data da Venda": "2024-12-12", "Cliente": "Amelia King", "Modelo Porsche": "Cayenne Turbo GT", "Ano do Modelo": 2024, "Preço de Venda (USD)": 188000.0, "Quilometragem (mi)": 2100, "Forma de Pagamento": "Crypto Payment", "Cidade": "Houston", "Estado": "TX", "Vendedor": "Victor Stone", "Status de Entrega": "Awaiting Delivery"}, {"ID Venda": 20, "Data da Venda": "2024-12-25", "Cliente": "Lucas Wright", "Modelo Porsche": "911 Carrera Cabriolet", "Ano do Modelo": 2023, "Preço de Venda (USD)": 127800.0, "Quilometragem (mi)": 12000, "Forma de Pagamento": "Credit Card", "Cidade": "Atlanta", "Estado": "GA", "Vendedor": "Rachel Turner", "Status de Entrega": "Delivered"}, {"ID Venda": 21, "Data da Venda": "2025-01-06", "Cliente": "Harper Scott", "Modelo Porsche": "Macan", "Ano do Modelo": 2021, "Preço de Venda (USD)": 58900.0, "Quilometragem (mi)": 33700, "Forma de Pagamento": "Bank Transfer", "Cidade": "Orlando", "Estado": "FL", "Vendedor": "Chris Moore", "Status de Entrega": "Pending"}, {"ID Venda": 22, "Data da Venda": "2025-01-31", "Cliente": "Henry Torres", "Modelo Porsche": "718 Spyder RS", "Ano do Modelo": 2024, "Preço de Venda (USD)": 164000.0, "Quilometragem (mi)": 900, "Forma de Pagamento": "Financing", "Cidade": "Portland", "Estado": "OR", "Vendedor": "Laura Hill", "Status de Entrega": "In Transit"}, {"ID Venda": 23, "Data da Venda": "2025-02-14", "Cliente": "Evelyn Nguyen", "Modelo Porsche": "Taycan Cross Turismo", "Ano do Modelo": 2023, "Preço de Venda (USD)": 118500.0, "Quilometragem (mi)": 7800, "Forma de Pagamento": "Wire Transfer", "Cidade": "Charlotte", "Estado": "NC", "Vendedor": "Martin Young", "Status de Entrega": "Delivered"}, {"ID Venda": 24, "Data da Venda": "2025-02-28", "Cliente": "Alexander Flores", "Modelo Porsche": "Cayenne S", "Ano do Modelo": 2022, "Preço de Venda (USD)": 91300.0, "Quilometragem (mi)": 16000, "Forma de Pagamento": "Credit Card", "Cidade": "Nashville", "Estado": "TN", "Vendedor": "Diana Cooper", "Status de Entrega": "Pending"}, {"ID Venda": 25, "Data da Venda": "2025-03-21", "Cliente": "Abigail Carter", "Modelo Porsche": "911 Targa 4S", "Ano do Modelo": 2024, "Preço de Venda (USD)": 158750.0, "Quilometragem (mi)": 2500, "Forma de Pagamento": "Lease", "Cidade": "Minneapolis", "Estado": "MN", "Vendedor": "Steve Gray", "Status de Entrega": "Delivered"}, {"ID Venda": 26, "Data da Venda": "2025-03-28", "Cliente": "Jack Mitchell", "Modelo Porsche": "Panamera", "Ano do Modelo": 2020, "Preço de Venda (USD)": 72000.0, "Quilometragem (mi)": 49000, "Forma de Pagamento": "Bank Transfer", "Cidade": "Philadelphia", "Estado": "PA", "Vendedor": "Olivia Ross", "Status de Entrega": "Cancelled"}, {"ID Venda": 27, "Data da Venda": "2025-04-09", "Cliente": "Emily Perez", "Modelo Porsche": "Macan Electric", "Ano do Modelo": 2025, "Preço de Venda (USD)": 86500.0, "Quilometragem (mi)": 0, "Forma de Pagamento": "Wire Transfer", "Cidade": "San Antonio", "Estado": "TX", "Vendedor": "Patrick Wood", "Status de Entrega": "Delivered"}, {"ID Venda": 28, "Data da Venda": "2025-04-30", "Cliente": "William Roberts", "Modelo Porsche": "911 Dakar", "Ano do Modelo": 2024, "Preço de Venda (USD)": 270000.0, "Quilometragem (mi)": 1050, "Forma de Pagamento": "Cash", "Cidade": "Salt Lake City", "Estado": "UT", "Vendedor": "Karen Diaz", "Status de Entrega": "Awaiting Pickup"}, {"ID Venda": 29, "Data da Venda": "2025-05-12", "Cliente": "Sofia Turner", "Modelo Porsche": "Taycan GTS", "Ano do Modelo": 2023, "Preço de Venda (USD)": 139000.0, "Quilometragem (mi)": 6250, "Forma de Pagamento": "Financing", "Cidade": "Raleigh", "Estado": "NC", "Vendedor": "Justin Cox", "Status de Entrega": "In Transit"}, {"ID Venda": 30, "Data da Venda": "2025-06-18", "Cliente": "Mason Phillips", "Modelo Porsche": "Cayenne", "Ano do Modelo": 2021, "Preço de Venda (USD)": 76800.0, "Quilometragem (mi)": 38400, "Forma de Pagamento": "Credit Card", "Cidade": "Detroit", "Estado": "MI", "Vendedor": "Betty Ward", "Status de Entrega": "Delivered"}, {"ID Venda": 31, "Data da Venda": "2025-06-30", "Cliente": "Ella Campbell", "Modelo Porsche": "718 Cayman GT4 RS", "Ano do Modelo": 2024, "Preço de Venda (USD)": 173600.0, "Quilometragem (mi)": 400, "Forma de Pagamento": "Wire Transfer", "Cidade": "Columbus", "Estado": "OH", "Vendedor": "Gary Reed", "Status de Entrega": "Pending"}, {"ID Venda": 32, "Data da Venda": "2025-07-07", "Cliente": "Logan Parker", "Modelo Porsche": "911 Carrera GTS", "Ano do Modelo": 2022, "Preço de Venda (USD)": 119900.0, "Quilometragem (mi)": 13600, "Forma de Pagamento": "Cash", "Cidade": "Indianapolis", "Estado": "IN", "Vendedor": "Maria Foster", "Status de Entrega": "Delivered"}, {"ID Venda": 33, "Data da Venda": "2025-07-22", "Cliente": "Grace Evans", "Modelo Porsche": "Panamera 4 E-Hybrid", "Ano do Modelo": 2023, "Preço de Venda (USD)": 109250.0, "Quilometragem (mi)": 8900, "Forma de Pagamento": "Lease", "Cidade": "Fort Worth", "Estado": "TX", "Vendedor": "Harold Bennett", "Status de Entrega": "In Transit"}, {"ID Venda": 34, "Data da Venda": "2025-08-14", "Cliente": "Jacob Edwards", "Modelo Porsche": "Macan T", "Ano do Modelo": 2022, "Preço de Venda (USD)": 82000.0, "Quilometragem (mi)": 21750, "Forma de Pagamento": "Wire Transfer", "Cidade": "Jacksonville", "Estado": "FL", "Vendedor": "Teresa Cook", "Status de Entrega": "Delivered"}, {"ID Venda": 35, "Data da Venda": "2025-09-01", "Cliente": "Victoria Collins", "Modelo Porsche": "Taycan Turbo S", "Ano do Modelo": 2025, "Preço de Venda (USD)": 214000.0, "Quilometragem (mi)": 0, "Forma de Pagamento": "Crypto Payment", "Cidade": "San Diego", "Estado": "CA", "Vendedor": "Frank Morgan", "Status de Entrega": "Pending Review"}, {"ID Venda": 36, "Data da Venda": "2025-09-30", "Cliente": "Andrew Simmons", "Modelo Porsche": "911 Carrera", "Ano do Modelo": 2024, "Preço de Venda (USD)": 124500.0, "Quilometragem (mi)": 4800, "Forma de Pagamento": "Credit Card", "Cidade": "Tampa", "Estado": "FL", "Vendedor": "Natalie", "Status de Entrega": "Delivered"}, {"ID Venda": 37, "Data da Venda": "2025-09-18", "Cliente": "Chloe Bennett", "Modelo Porsche": "Cayenne S", "Ano do Modelo": 2023, "Preço de Venda (USD)": 98200.0, "Quilometragem (mi)": 12200, "Forma de Pagamento": "Bank Transfer", "Cidade": "Sacramento", "Estado": "CA", "Vendedor": "Eric Woods", "Status de Entrega": "Pending"}, {"ID Venda": 38, "Data da Venda": "2025-10-04", "Cliente": "Ryan Cooper", "Modelo Porsche": "Macan", "Ano do Modelo": 2022, "Preço de Venda (USD)": 67500.0, "Quilometragem (mi)": 24100, "Forma de Pagamento": "Financing", "Cidade": "Cleveland", "Estado": "OH", "Vendedor": "Patricia Fox", "Status de Entrega": "Delivered"}, {"ID Venda": 39, "Data da Venda": "2025-10-12", "Cliente": "Hannah Reed", "Modelo Porsche": "Taycan", "Ano do Modelo": 2025, "Preço de Venda (USD)": 116900.0, "Quilometragem (mi)": 0, "Forma de Pagamento": "Wire Transfer", "Cidade": "Milwaukee", "Estado": "WI", "Vendedor": "Alan Price", "Status de Entrega": "In Transit"}, {"ID Venda": 40, "Data da Venda": "2025-10-29", "Cliente": "Dylan Parker", "Modelo Porsche": "Panamera 4S", "Ano do Modelo": 2024, "Preço de Venda (USD)": 112000.0, "Quilometragem (mi)": 10, "Forma de Pagamento": "Cash", "Cidade": "Kansas City", "Estado": "MO", "Vendedor": "Sandra Hill", "Status de Entrega": "Delivered"}, {"ID Venda": 41, "Data da Venda": "2025-02-11", "Cliente": "Lily Coleman", "Modelo Porsche": "718 Boxster", "Ano do Modelo": 2021, "Preço de Venda (USD)": 74000.0, "Quilometragem (mi)": 31000, "Forma de Pagamento": "Debit Card", "Cidade": "Omaha", "Estado": "NE", "Vendedor": "Victor Lee", "Status de Entrega": "Cancelled"}, {"ID Venda": 42, "Data da Venda": "2025-11-16", "Cliente": "Nathan Hughes", "Modelo Porsche": "911 Turbo", "Ano do Modelo": 2024, "Preço de Venda (USD)": 198300.0, "Quilometragem (mi)": 2400, "Forma de Pagamento": "Wire Transfer", "Cidade": "Albuquerque", "Estado": "NM", "Vendedor": "Monica", "Status de Entrega": "Awaiting Delivery"}, {"ID Venda": 43, "Data da Venda": "2025-11-18", "Cliente": "Zoe Foster", "Modelo Porsche": "Cayenne Coupe", "Ano do Modelo": 2023, "Preço de Venda (USD)": 103750.0, "Quilometragem (mi)": 6773, "Forma de Pagamento": "Wire Transfer", "Cidade": "Tucson", "Estado": "AZ", "Vendedor": "Gregory Adams", "Status de Entrega": "Pending Approval"}, {"ID Venda": 44, "Data da Venda": "2025-11-30", "Cliente": "Caleb Ward", "Modelo Porsche": "Macan GTS", "Ano do Modelo": 2024, "Preço de Venda (USD)": 93600.0, "Quilometragem (mi)": 5800, "Forma de Pagamento": "Financing", "Cidade": "Fresno", "Estado": "CA", "Vendedor": "Laura West", "Status de Entrega": "Shipped"}, {"ID Venda": 45, "Data da Venda": "2025-12-07", "Cliente": "Stella Brooks", "Modelo Porsche": "Taycan 4S", "Ano do Modelo": 2025, "Preço de Venda (USD)": 129000.0, "Quilometragem (mi)": 0, "Forma de Pagamento": "ACH Payment", "Cidade": "Virginia Beach", "Estado": "VA", "Vendedor": "Henry King", "Status de Entrega": "In Transit"}, {"ID Venda": 46, "Data da Venda": "2025-12-22", "Cliente": "Owen Bryant", "Modelo Porsche": "Panamera Turbo", "Ano do Modelo": 2022, "Preço de Venda (USD)": 136000.0, "Quilometragem (mi)": 18400, "Forma de Pagamento": "Credit Card", "Cidade": "Colorado Springs", "Estado": "CO", "Vendedor": "Amber Clark", "Status de Entrega": "Delivered"}, {"ID Venda": 47, "Data da Venda": "2025-12-31", "Cliente": "Nora Simmons", "Modelo Porsche": "911 GT3 RS", "Ano do Modelo": 2024, "Preço de Venda (USD)": 286500.0, "Quilometragem (mi)": 700, "Forma de Pagamento": "Wire Transfer", "Cidade": "Arlington", "Estado": "TX", "Vendedor": "Peter Lane", "Status de Entrega": "Pending"}, {"ID Venda": 48, "Data da Venda": "2026-01-08", "Cliente": "Isaac Butler", "Modelo Porsche": "Cayenne E-Hybrid", "Ano do Modelo": 2023, "Preço de Venda (USD)": 92800.0, "Quilometragem (mi)": 15000, "Forma de Pagamento": "Lease", "Cidade": "Bakersfield", "Estado": "CA", "Vendedor": "Grace Morris", "Status de Entrega": "Delivered"}, {"ID Venda": 49, "Data da Venda": "2026-01-15", "Cliente": "Leah Henderson", "Modelo Porsche": "Macan T", "Ano do Modelo": 2022, "Preço de Venda (USD)": 72400.0, "Quilometragem (mi)": 19750, "Forma de Pagamento": "Cash", "Cidade": "Mesa", "Estado": "AZ", "Vendedor": "Kyle Perry", "Status de Entrega": "Awaiting Pickup"}, {"ID Venda": 50, "Data da Venda": "2026-01-28", "Cliente": "Christian Bailey", "Modelo Porsche": "Taycan Turbo", "Ano do Modelo": 2025, "Preço de Venda (USD)": 158500.0, "Quilometragem (mi)": 3200, "Forma de Pagamento": "Crypto Payment", "Cidade": "Atlanta", "Estado": "GA", "Vendedor": "Megan Reed", "Status de Entrega": "Delivered"}, {"ID Venda": 51, "Data da Venda": "2026-02-03", "Cliente": "Audrey Russell", "Modelo Porsche": "718 Cayman", "Ano do Modelo": 2021, "Preço de Venda (USD)": 69900.0, "Quilometragem (mi)": 27600, "Forma de Pagamento": "Bank Transfer", "Cidade": "Long Beach", "Estado": "CA", "Vendedor": "Carl Simmons", "Status de Entrega": "Pending"}, {"ID Venda": 52, "Data da Venda": "2026-02-28", "Cliente": "Hunter Griffin", "Modelo Porsche": "911 Targa 4", "Ano do Modelo": 2024, "Preço de Venda (USD)": 141250.0, "Quilometragem (mi)": 2100, "Forma de Pagamento": "Financing", "Cidade": "Oakland", "Estado": "CA", "Vendedor": "Linda Cole", "Status de Entrega": "In Transit"}, {"ID Venda": 53, "Data da Venda": "2026-02-19", "Cliente": "Scarlett Diaz", "Modelo Porsche": "Panamera", "Ano do Modelo": 2020, "Preço de Venda (USD)": 71500.0, "Quilometragem (mi)": 52000, "Forma de Pagamento": "Wire Transfer", "Cidade": "Tulsa", "Estado": "OK", "Vendedor": "Martin Brooks", "Status de Entrega": "Delivered"}, {"ID Venda": 54, "Data da Venda": "2026-02-25", "Cliente": "Eli Jenkins", "Modelo Porsche": "Cayenne Turbo", "Ano do Modelo": 2023, "Preço de Venda (USD)": 146800.0, "Quilometragem (mi)": 11300, "Forma de Pagamento": "Credit Card", "Cidade": "Wichita", "Estado": "KS", "Vendedor": "Diana Long", "Status de Entrega": "Pending"}, {"ID Venda": 55, "Data da Venda": "2026-03-01", "Cliente": "Madison Powell", "Modelo Porsche": "Macan Electric", "Ano do Modelo": 2025, "Preço de Venda (USD)": 89700.0, "Quilometragem (mi)": 0, "Forma de Pagamento": "Lease", "Cidade": "New Orleans", "Estado": "LA", "Vendedor": "Steve Ross", "Status de Entrega": "Delivered"}, {"ID Venda": 56, "Data da Venda": "2026-03-14", "Cliente": "Adrian Sanders", "Modelo Porsche": "911 Carrera S", "Ano do Modelo": 2022, "Preço de Venda (USD)": 104600.0, "Quilometragem (mi)": 15900, "Forma de Pagamento": "Bank Transfer", "Cidade": "Honolulu", "Estado": "HI", "Vendedor": "Olivia Cruz", "Status de Entrega": "Cancelled"}, {"ID Venda": 57, "Data da Venda": "2026-03-31", "Cliente": "Penelope Barnes", "Modelo Porsche": "Taycan GTS", "Ano do Modelo": 2024, "Preço de Venda (USD)": 142000.0, "Quilometragem (mi)": 6600, "Forma de Pagamento": "Wire Transfer", "Cidade": "Anaheim", "Estado": "CA", "Vendedor": "Patrick Wood", "Status de Entrega": "Delivered"}, {"ID Venda": 58, "Data da Venda": "2026-04-08", "Cliente": "Nolan Fisher", "Modelo Porsche": "Cayenne", "Ano do Modelo": 2021, "Preço de Venda (USD)": 78400.0, "Quilometragem (mi)": 40250, "Forma de Pagamento": "Cash", "Cidade": "Henderson", "Estado": "NV", "Vendedor": "Karen Stone", "Status de Entrega": "Awaiting Review"}, {"ID Venda": 59, "Data da Venda": "2026-04-30", "Cliente": "Layla Marshall", "Modelo Porsche": "718 Spyder RS", "Ano do Modelo": 2025, "Preço de Venda (USD)": 169000.0, "Quilometragem (mi)": 850, "Forma de Pagamento": "Financing", "Cidade": "Lexington", "Estado": "KY", "Vendedor": "Justin Fox", "Status de Entrega": "In Transit"}, {"ID Venda": 60, "Data da Venda": "2026-04-21", "Cliente": "Gabriel Owens", "Modelo Porsche": "911 Dakar", "Ano do Modelo": 2024, "Preço de Venda (USD)": 268900.0, "Quilometragem (mi)": 1400, "Forma de Pagamento": "Credit Card", "Cidade": "Riverside", "Estado": "CA", "Vendedor": "Betty James", "Status de Entrega": "Delivered"}, {"ID Venda": 61, "Data da Venda": "2026-04-29", "Cliente": "Victoria Hart", "Modelo Porsche": "Panamera 4", "Ano do Modelo": 2023, "Preço de Venda (USD)": 101300.0, "Quilometragem (mi)": 12700, "Forma de Pagamento": "Wire Transfer", "Cidade": "Corpus Christi", "Estado": "TX", "Vendedor": "Gary Price", "Status de Entrega": "Pending"}, {"ID Venda": 62, "Data da Venda": "2026-05-05", "Cliente": "Julian Stone", "Modelo Porsche": "Macan S", "Ano do Modelo": 2021, "Preço de Venda (USD)": 66750.0, "Quilometragem (mi)": 29800, "Forma de Pagamento": "Cash", "Cidade": "St. Louis", "Estado": "MO", "Vendedor": "Maria Green", "Status de Entrega": "Delivered"}, {"ID Venda": 63, "Data da Venda": "2026-05-14", "Cliente": "Brooklyn Webb", "Modelo Porsche": "Taycan Cross Turismo", "Ano do Modelo": 2024, "Preço de Venda (USD)": 127900.0, "Quilometragem (mi)": 7500, "Forma de Pagamento": "Lease", "Cidade": "Pittsburgh", "Estado": "PA", "Vendedor": "Harold Young", "Status de Entrega": "In Transit"}, {"ID Venda": 64, "Data da Venda": "2026-05-23", "Cliente": "Aaron Kim", "Modelo Porsche": "Cayenne Turbo GT", "Ano do Modelo": 2025, "Preço de Venda (USD)": 200000.0, "Quilometragem (mi)": 1950, "Forma de Pagamento": "Wire Transfer", "Cidade": "Cincinnati", "Estado": "OH", "Vendedor": "Teresa Ward", "Status de Entrega": "Delivered"}, {"ID Venda": 65, "Data da Venda": "2026-06-02", "Cliente": "Claire Watson", "Modelo Porsche": "911 Carrera Cabriolet", "Ano do Modelo": 2023, "Preço de Venda (USD)": 132000.0, "Quilometragem (mi)": 8800, "Forma de Pagamento": "Crypto Payment", "Cidade": "Anchorage", "Estado": "AK", "Vendedor": "Frank Reed", "Status de Entrega": "Pending Review"}, {"ID Venda": 66, "Data da Venda": "2026-06-15", "Cliente": "Sebastian Brooks", "Modelo Porsche": "718 Cayman GT4 RS", "Ano do Modelo": 2024, "Preço de Venda (USD)": 176400.0, "Quilometragem (mi)": 600, "Forma de Pagamento": "Credit Card", "Cidade": "Plano", "Estado": "TX", "Vendedor": "Angela Moore", "Status de Entrega": "Delivered"}, {"ID Venda": 67, "Data da Venda": "2026-06-30", "Cliente": "Bella Ramirez", "Modelo Porsche": "Panamera 4 E-Hybrid", "Ano do Modelo": 2022, "Preço de Venda (USD)": 108500.0, "Quilometragem (mi)": 16200, "Forma de Pagamento": "Bank Transfer", "Cidade": "Newark", "Estado": "NJ", "Vendedor": "Rachel West", "Status de Entrega": "Cancelled"}, {"ID Venda": 68, "Data da Venda": "2026-07-07", "Cliente": "Miles Peterson", "Modelo Porsche": "Macan", "Ano do Modelo": 2021, "Preço de Venda (USD)": 59000.0, "Quilometragem (mi)": 36000, "Forma de Pagamento": "Financing", "Cidade": "Greensboro", "Estado": "NC", "Vendedor": "Thomas Fox", "Status de Entrega": "Awaiting Delivery"}, {"ID Venda": 69, "Data da Venda": "2026-07-20", "Cliente": "Skylar Rogers", "Modelo Porsche": "Taycan Turbo S", "Ano do Modelo": 2025, "Preço de Venda (USD)": 218000.0, "Quilometragem (mi)": 0, "Forma de Pagamento": "Wire Transfer", "Cidade": "Lincoln", "Estado": "NE", "Vendedor": "Lisa Dunn", "Status de Entrega": "Pending"}, {"ID Venda": 70, "Data da Venda": "2026-07-31", "Cliente": "Dominic Kelly", "Modelo Porsche": "Cayenne S", "Ano do Modelo": 2024, "Preço de Venda (USD)": 99950.0, "Quilometragem (mi)": 5300, "Forma de Pagamento": "Debit Card", "Cidade": "Jersey City", "Estado": "NJ", "Vendedor": "Brian Allen", "Status de Entrega": "Delivered"}, {"ID Venda": 71, "Data da Venda": "2026-04-08", "Cliente": "Lucy Howard", "Modelo Porsche": "911 Carrera GTS", "Ano do Modelo": 2024, "Preço de Venda (USD)": 121750.0, "Quilometragem (mi)": 5872, "Forma de Pagamento": "Credit Card", "Cidade": "Chandler", "Estado": "AZ", "Vendedor": "George Hall", "Status de Entrega": "Delivered"}, {"ID Venda": 72, "Data da Venda": "2026-08-18", "Cliente": "Everett Cox", "Modelo Porsche": "718 Boxster GTS", "Ano do Modelo": 2023, "Preço de Venda (USD)": 91500.0, "Quilometragem (mi)": 13300, "Forma de Pagamento": "Lease", "Cidade": "Reno", "Estado": "NV", "Vendedor": "Helen King", "Status de Entrega": "Shipped"}, {"ID Venda": 73, "Data da Venda": "2026-08-31", "Cliente": "Maya Rivera", "Modelo Porsche": "Panamera Turbo S", "Ano do Modelo": 2022, "Preço de Venda (USD)": 134000.0, "Quilometragem (mi)": 20100, "Forma de Pagamento": "Wire Transfer", "Cidade": "Buffalo", "Estado": "NY", "Vendedor": "Samuel Price", "Status de Entrega": "In Transit"}, {"ID Venda": 74, "Data da Venda": "2026-09-09", "Cliente": "Connor Ward", "Modelo Porsche": "Macan GTS", "Ano do Modelo": 2024, "Preço de Venda (USD)": 96800.0, "Quilometragem (mi)": 0, "Forma de Pagamento": "ACH Payment", "Cidade": "Durham", "Estado": "NC", "Vendedor": "Peter Ford", "Status de Entrega": "Delivered"}, {"ID Venda": 75, "Data da Venda": "2026-09-17", "Cliente": "Eliana Bell", "Modelo Porsche": "Taycan 4S", "Ano do Modelo": 2025, "Preço de Venda (USD)": 131600.0, "Quilometragem (mi)": 2900, "Forma de Pagamento": "Wire Transfer", "Cidade": "Laredo", "Estado": "TX", "Vendedor": "Angela Green", "Status de Entrega": "Pending Approval"}, {"ID Venda": 76, "Data da Venda": "2026-09-28", "Cliente": "Cameron Murphy", "Modelo Porsche": "Cayenne E-Hybrid", "Ano do Modelo": 2023, "Preço de Venda (USD)": 94300.0, "Quilometragem (mi)": 13100, "Forma de Pagamento": "Cash", "Cidade": "Madison", "Estado": "WI", "Vendedor": "Victor Stone", "Status de Entrega": "Delivered"}, {"ID Venda": 77, "Data da Venda": "2026-10-06", "Cliente": "Ariana Cook", "Modelo Porsche": "911 Turbo S", "Ano do Modelo": 2025, "Preço de Venda (USD)": 242000.0, "Quilometragem (mi)": 1100, "Forma de Pagamento": "Crypto Payment", "Cidade": "Lubbock", "Estado": "TX", "Vendedor": "Rachel Turner", "Status de Entrega": "Awaiting Pickup"}, {"ID Venda": 78, "Data da Venda": "2026-10-16", "Cliente": "Wesley Morgan", "Modelo Porsche": "718 Cayman S", "Ano do Modelo": 2022, "Preço de Venda (USD)": 82750.0, "Quilometragem (mi)": 22500, "Forma de Pagamento": "Credit Card", "Cidade": "Toledo", "Estado": "OH", "Vendedor": "Chris Moore", "Status de Entrega": "Cancelled"}, {"ID Venda": 79, "Data da Venda": "2026-10-29", "Cliente": "Naomi Peterson", "Modelo Porsche": "Macan Electric", "Ano do Modelo": 2026, "Preço de Venda (USD)": 91300.0, "Quilometragem (mi)": 0, "Forma de Pagamento": "Wire Transfer", "Cidade": "Irvine", "Estado": "CA", "Vendedor": "Laura Hill", "Status de Entrega": "Delivered"}, {"ID Venda": 80, "Data da Venda": "2026-11-03", "Cliente": "Jason Perry", "Modelo Porsche": "Panamera", "Ano do Modelo": 2021, "Preço de Venda (USD)": 79900.0, "Quilometragem (mi)": 44800, "Forma de Pagamento": "Financing", "Cidade": "Garland", "Estado": "TX", "Vendedor": "Martin Young", "Status de Entrega": "Pending"}, {"ID Venda": 81, "Data da Venda": "2026-11-30", "Cliente": "Riley Flores", "Modelo Porsche": "Cayenne Coupe", "Ano do Modelo": 2024, "Preço de Venda (USD)": 111000.0, "Quilometragem (mi)": 6700, "Forma de Pagamento": "Bank Transfer", "Cidade": "Irving", "Estado": "TX", "Vendedor": "Diana Cooper", "Status de Entrega": "In Transit"}, {"ID Venda": 82, "Data da Venda": "2026-12-11", "Cliente": "Hazel Long", "Modelo Porsche": "911 Targa 4S", "Ano do Modelo": 2023, "Preço de Venda (USD)": 156500.0, "Quilometragem (mi)": 4200, "Forma de Pagamento": "Cash", "Cidade": "Chesapeake", "Estado": "VA", "Vendedor": "Steve Gray", "Status de Entrega": "Delivered"}, {"ID Venda": 83, "Data da Venda": "2026-12-24", "Cliente": "Easton Bailey", "Modelo Porsche": "Taycan", "Ano do Modelo": 2025, "Preço de Venda (USD)": 119900.0, "Quilometragem (mi)": 1250, "Forma de Pagamento": "Lease", "Cidade": "Scottsdale", "Estado": "AZ", "Vendedor": "Olivia Ross", "Status de Entrega": "Pending"}, {"ID Venda": 84, "Data da Venda": "2026-12-31", "Cliente": "Aurora Cooper", "Modelo Porsche": "Macan T", "Ano do Modelo": 2022, "Preço de Venda (USD)": 73200.0, "Quilometragem (mi)": 18600, "Forma de Pagamento": "Wire Transfer", "Cidade": "Norfolk", "Estado": "VA", "Vendedor": "Patrick Wood", "Status de Entrega": "Delivered"}, {"ID Venda": 85, "Data da Venda": "2026-12-28", "Cliente": "Colton Richardson", "Modelo Porsche": "911 GT3", "Ano do Modelo": 2024, "Preço de Venda (USD)": 224000.0, "Quilometragem (mi)": 3000, "Forma de Pagamento": "Wire Transfer", "Cidade": "Boise", "Estado": "ID", "Vendedor": "Karen Diaz", "Status de Entrega": "Awaiting Delivery"}, {"ID Venda": 86, "Data da Venda": "2027-01-15", "Cliente": "Mason Stewart", "Modelo Porsche": "911 Carrera", "Ano do Modelo": 2024, "Preço de Venda (USD)": 126900.0, "Quilometragem (mi)": 7200, "Forma de Pagamento": "Credit Card", "Cidade": "Orlando", "Estado": "FL", "Vendedor": "Kevin Brown", "Status de Entrega": "Delivered"}, {"ID Venda": 87, "Data da Venda": "2027-01-29", "Cliente": "Harper Reed", "Modelo Porsche": "Cayenne", "Ano do Modelo": 2023, "Preço de Venda (USD)": 84500.0, "Quilometragem (mi)": 21400, "Forma de Pagamento": "Bank Transfer", "Cidade": "San Jose", "Estado": "CA", "Vendedor": "Amanda Lee", "Status de Entrega": "Pending"}, {"ID Venda": 88, "Data da Venda": "2027-02-11", "Cliente": "Tyler Morris", "Modelo Porsche": "Macan S", "Ano do Modelo": 2022, "Preço de Venda (USD)": 69800.0, "Quilometragem (mi)": 26300, "Forma de Pagamento": "Financing", "Cidade": "Tampa", "Estado": "FL", "Vendedor": "Brian Hall", "Status de Entrega": "Delivered"}, {"ID Venda": 89, "Data da Venda": "2027-02-28", "Cliente": "Natalie Brooks", "Modelo Porsche": "Taycan 4S", "Ano do Modelo": 2025, "Preço de Venda (USD)": 132700.0, "Quilometragem (mi)": 0, "Forma de Pagamento": "Wire Transfer", "Cidade": "Denver", "Estado": "CO", "Vendedor": "Jessica White", "Status de Entrega": "In Transit"}, {"ID Venda": 90, "Data da Venda": "2027-03-05", "Cliente": "Brandon Parker", "Modelo Porsche": "Panamera", "Ano do Modelo": 2021, "Preço de Venda (USD)": 81000.0, "Quilometragem (mi)": 42, "Forma de Pagamento": "Cash", "Cidade": "Austin", "Estado": "TX", "Vendedor": "Thomas King", "Status de Entrega": "Delivered"}, {"ID Venda": 91, "Data da Venda": "2027-03-18", "Cliente": "Lauren Foster", "Modelo Porsche": "718 Cayman", "Ano do Modelo": 2023, "Preço de Venda (USD)": 78900.0, "Quilometragem (mi)": 17500, "Forma de Pagamento": "Debit Card", "Cidade": "Seattle", "Estado": "WA", "Vendedor": "Victor Lee", "Status de Entrega": "Cancelled"}, {"ID Venda": 92, "Data da Venda": "2027-04-02", "Cliente": "Adam Hughes", "Modelo Porsche": "911 Turbo S", "Ano do Modelo": 2026, "Preço de Venda (USD)": 249300.0, "Quilometragem (mi)": 900, "Forma de Pagamento": "Wire Transfer", "Cidade": "Boston", "Estado": "MA", "Vendedor": "Monica Green", "Status de Entrega": "Awaiting Delivery"}, {"ID Venda": 93, "Data da Venda": "2027-04-15", "Cliente": "Julia Coleman", "Modelo Porsche": "Cayenne Coupe", "Ano do Modelo": 2024, "Preço de Venda (USD)": 108750.0, "Quilometragem (mi)": 5530, "Forma de Pagamento": "Wire Transfer", "Cidade": "Phoenix", "Estado": "AZ", "Vendedor": "Gregory Adams", "Status de Entrega": "Pending Approval"}, {"ID Venda": 94, "Data da Venda": "2027-04-30", "Cliente": "Caleb Simmons", "Modelo Porsche": "Macan Electric", "Ano do Modelo": 2026, "Preço de Venda (USD)": 92600.0, "Quilometragem (mi)": 0, "Forma de Pagamento": "Financing", "Cidade": "Chicago", "Estado": "IL", "Vendedor": "Laura West", "Status de Entrega": "Shipped"}, {"ID Venda": 95, "Data da Venda": "2027-05-12", "Cliente": "Ariana Price", "Modelo Porsche": "Taycan Turbo", "Ano do Modelo": 2025, "Preço de Venda (USD)": 164000.0, "Quilometragem (mi)": 0, "Forma de Pagamento": "ACH Payment", "Cidade": "Dallas", "Estado": "TX", "Vendedor": "Henry King", "Status de Entrega": "In Transit"}, {"ID Venda": 96, "Data da Venda": "2027-05-27", "Cliente": "Owen Rivera", "Modelo Porsche": "Panamera 4S", "Ano do Modelo": 2024, "Preço de Venda (USD)": 119000.0, "Quilometragem (mi)": 13400, "Forma de Pagamento": "Credit Card", "Cidade": "San Francisco", "Estado": "CA", "Vendedor": "Amber Clark", "Status de Entrega": "Delivered"}, {"ID Venda": 97, "Data da Venda": "2027-06-30", "Cliente": "Nora Bennett", "Modelo Porsche": "911 GT3", "Ano do Modelo": 2026, "Preço de Venda (USD)": 232500.0, "Quilometragem (mi)": 1700, "Forma de Pagamento": "Wire Transfer", "Cidade": "Las Vegas", "Estado": "NV", "Vendedor": "Peter Lane", "Status de Entrega": "Pending"}, {"ID Venda": 98, "Data da Venda": "2027-06-18", "Cliente": "Isaac Turner", "Modelo Porsche": "Cayenne E-Hybrid", "Ano do Modelo": 2023, "Preço de Venda (USD)": 96800.0, "Quilometragem (mi)": 14000, "Forma de Pagamento": "Lease", "Cidade": "Charlotte", "Estado": "NC", "Vendedor": "Grace Morris", "Status de Entrega": "Delivered"}, {"ID Venda": 99, "Data da Venda": "2027-07-03", "Cliente": "Leah Scott", "Modelo Porsche": "Macan T", "Ano do Modelo": 2022, "Preço de Venda (USD)": 74400.0, "Quilometragem (mi)": 20750, "Forma de Pagamento": "Cash", "Cidade": "Mesa", "Estado": "AZ", "Vendedor": "Kyle Perry", "Status de Entrega": "Awaiting Pickup"}, {"ID Venda": 100, "Data da Venda": "2027-07-22", "Cliente": "Christian Bailey", "Modelo Porsche": "Taycan GTS", "Ano do Modelo": 2025, "Preço de Venda (USD)": 148500.0, "Quilometragem (mi)": 5200, "Forma de Pagamento": "Crypto Payment", "Cidade": "Atlanta", "Estado": "GA", "Vendedor": "Megan Reed", "Status de Entrega": "Delivered"}, {"ID Venda": 101, "Data da Venda": "2027-08-08", "Cliente": "Audrey Russell", "Modelo Porsche": "718 Boxster", "Ano do Modelo": 2021, "Preço de Venda (USD)": 71900.0, "Quilometragem (mi)": 29600, "Forma de Pagamento": "Bank Transfer", "Cidade": "Long Beach", "Estado": "CA", "Vendedor": "Carl Simmons", "Status de Entrega": "Pending"}, {"ID Venda": 102, "Data da Venda": "2027-08-31", "Cliente": "Hunter Griffin", "Modelo Porsche": "911 Targa 4", "Ano do Modelo": 2024, "Preço de Venda (USD)": 143250.0, "Quilometragem (mi)": 3100, "Forma de Pagamento": "Financing", "Cidade": "Oakland", "Estado": "CA", "Vendedor": "Linda Cole", "Status de Entrega": "In Transit"}, {"ID Venda": 103, "Data da Venda": "2027-09-19", "Cliente": "Scarlett Diaz", "Modelo Porsche": "Panamera Turbo", "Ano do Modelo": 2020, "Preço de Venda (USD)": 137500.0, "Quilometragem (mi)": 48000, "Forma de Pagamento": "Wire Transfer", "Cidade": "Tulsa", "Estado": "OK", "Vendedor": "Martin Brooks", "Status de Entrega": "Delivered"}, {"ID Venda": 104, "Data da Venda": "2027-09-25", "Cliente": "Eli Jenkins", "Modelo Porsche": "Cayenne Turbo GT", "Ano do Modelo": 2025, "Preço de Venda (USD)": 204800.0, "Quilometragem (mi)": 3300, "Forma de Pagamento": "Credit Card", "Cidade": "Wichita", "Estado": "KS", "Vendedor": "Diana Long", "Status de Entrega": "Pending"}, {"ID Venda": 105, "Data da Venda": "2027-10-01", "Cliente": "Madison Powell", "Modelo Porsche": "911 Dakar", "Ano do Modelo": 2024, "Preço de Venda (USD)": 271700.0, "Quilometragem (mi)": 1050, "Forma de Pagamento": "Lease", "Cidade": "New Orleans", "Estado": "LA", "Vendedor": "Steve Ross", "Status de Entrega": "Delivered"}];
+
+const fmtUSD = n => n.toLocaleString('en-US', {style:'currency', currency:'USD', maximumFractionDigits:0});
+const fmtUSDshort = n => {
+  if (n >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return '$' + (n/1e3).toFixed(0) + 'K';
+  return '$' + n.toFixed(0);
+};
+
+const COLORS = {
+  red:'#c8102e', gold:'#c9a24b', green:'#3fae6b', amber:'#d9a441',
+  silver:'#9aa0a6', text:'#f2f1ee', muted:'#9a9da3', line:'#2a2d31'
+};
+const PALETTE = ['#c8102e','#c9a24b','#7d8590','#3fae6b','#8a0c20','#d9a441','#5b6570','#e8a0ab','#6f5a2c','#4a7a5c'];
+
+Chart.defaults.color = COLORS.muted;
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.borderColor = COLORS.line;
+
+// ---------- State ----------
+let filters = { modelo:'', estado:'', pagamento:'', status:'', vendedor:'' };
+let sortState = { key:'Data da Venda', dir:'desc' };
+let searchTerm = '';
+let charts = {};
+
+// ---------- Populate filter dropdowns ----------
+function uniqueSorted(arr){ return [...new Set(arr)].sort(); }
+
+function populateSelect(id, values, current){
+  const sel = document.getElementById(id);
+  const existing = sel.querySelector('option').outerHTML;
+  sel.innerHTML = existing;
+  values.forEach(v=>{
+    const opt = document.createElement('option');
+    opt.value = v; opt.textContent = v;
+    if (v === current) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+populateSelect('fModelo', uniqueSorted(RAW_DATA.map(d=>d['Modelo Porsche'])));
+populateSelect('fEstado', uniqueSorted(RAW_DATA.map(d=>d['Estado'])));
+populateSelect('fPagamento', uniqueSorted(RAW_DATA.map(d=>d['Forma de Pagamento'])));
+populateSelect('fStatus', uniqueSorted(RAW_DATA.map(d=>d['Status de Entrega'])));
+populateSelect('fVendedor', uniqueSorted(RAW_DATA.map(d=>d['Vendedor'])));
+
+document.getElementById('fModelo').addEventListener('change', e=>{filters.modelo=e.target.value; render();});
+document.getElementById('fEstado').addEventListener('change', e=>{filters.estado=e.target.value; render();});
+document.getElementById('fPagamento').addEventListener('change', e=>{filters.pagamento=e.target.value; render();});
+document.getElementById('fStatus').addEventListener('change', e=>{filters.status=e.target.value; render();});
+document.getElementById('fVendedor').addEventListener('change', e=>{filters.vendedor=e.target.value; render();});
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  filters = { modelo:'', estado:'', pagamento:'', status:'', vendedor:'' };
+  ['fModelo','fEstado','fPagamento','fStatus','fVendedor'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('searchBox').value='';
+  searchTerm='';
+  render();
+});
+document.getElementById('searchBox').addEventListener('input', e=>{
+  searchTerm = e.target.value.toLowerCase();
+  render();
+});
+
+document.querySelectorAll('thead th').forEach(th=>{
+  th.addEventListener('click', ()=>{
+    const key = th.dataset.key;
+    if (sortState.key === key){ sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc'; }
+    else { sortState.key = key; sortState.dir = 'asc'; }
+    render();
+  });
+});
+
+function getFiltered(){
+  return RAW_DATA.filter(d=>{
+    if (filters.modelo && d['Modelo Porsche'] !== filters.modelo) return false;
+    if (filters.estado && d['Estado'] !== filters.estado) return false;
+    if (filters.pagamento && d['Forma de Pagamento'] !== filters.pagamento) return false;
+    if (filters.status && d['Status de Entrega'] !== filters.status) return false;
+    if (filters.vendedor && d['Vendedor'] !== filters.vendedor) return false;
+    if (searchTerm){
+      const hay = (d['Cliente']+' '+d['Modelo Porsche']+' '+d['Cidade']+' '+d['Vendedor']).toLowerCase();
+      if (!hay.includes(searchTerm)) return false;
+    }
+    return true;
+  });
+}
+
+function badgeClass(status){
+  const s = status.toLowerCase();
+  if (s.includes('delivered')) return 'badge-delivered';
+  if (s.includes('transit') || s.includes('shipped') || s.includes('awaiting')) return 'badge-transit';
+  if (s.includes('cancel')) return 'badge-cancelled';
+  if (s.includes('pending')) return 'badge-pending';
+  return 'badge-other';
+}
+
+function destroyCharts(){ Object.values(charts).forEach(c=>c && c.destroy()); charts = {}; }
+
+function render(){
+  const data = getFiltered();
+  document.getElementById('stampCount').textContent = data.length + ' de ' + RAW_DATA.length;
+
+  // KPIs
+  const totalReceita = data.reduce((s,d)=>s+d['Preço de Venda (USD)'],0);
+  document.getElementById('kpiReceita').textContent = fmtUSDshort(totalReceita);
+  document.getElementById('kpiReceitaSub').textContent = data.length + ' vendas no filtro atual';
+  document.getElementById('kpiQtd').textContent = data.length;
+  document.getElementById('kpiTicket').textContent = data.length ? fmtUSDshort(totalReceita/data.length) : '—';
+
+  const modeloReceita = {};
+  data.forEach(d=>{ modeloReceita[d['Modelo Porsche']] = (modeloReceita[d['Modelo Porsche']]||0) + d['Preço de Venda (USD)']; });
+  const topModelo = Object.entries(modeloReceita).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('kpiModelo').textContent = topModelo ? topModelo[0] : '—';
+  document.getElementById('kpiModeloSub').textContent = topModelo ? fmtUSDshort(topModelo[1]) + ' em receita' : '';
+
+  destroyCharts();
+
+  // ---- Receita por mês ----
+  const monthMap = {};
+  data.forEach(d=>{
+    const m = d['Data da Venda'].slice(0,7);
+    monthMap[m] = (monthMap[m]||0) + d['Preço de Venda (USD)'];
+  });
+  const months = Object.keys(monthMap).sort();
+  charts.month = new Chart(document.getElementById('chartMonth'), {
+    type:'bar',
+    data:{ labels: months, datasets:[{
+      label:'Receita', data: months.map(m=>monthMap[m]),
+      backgroundColor: COLORS.red, borderRadius:2, maxBarThickness:26
+    }]},
+    options:{
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label: ctx=>fmtUSD(ctx.parsed.y)}}},
+      scales:{
+        x:{grid:{display:false}, ticks:{maxRotation:60, minRotation:60, font:{size:10}}},
+        y:{grid:{color:COLORS.line}, ticks:{callback:v=>fmtUSDshort(v)}}
+      }
+    }
+  });
+
+  // ---- Status de entrega ----
+  const statusMap = {};
+  data.forEach(d=>{ statusMap[d['Status de Entrega']] = (statusMap[d['Status de Entrega']]||0)+1; });
+  const statusLabels = Object.keys(statusMap).sort((a,b)=>statusMap[b]-statusMap[a]);
+  charts.status = new Chart(document.getElementById('chartStatus'), {
+    type:'doughnut',
+    data:{ labels: statusLabels, datasets:[{
+      data: statusLabels.map(s=>statusMap[s]),
+      backgroundColor: PALETTE, borderColor: COLORS.text === '#f2f1ee' ? '#0c0d0f':'#000', borderWidth:2
+    }]},
+    options:{ plugins:{legend:{position:'right', labels:{boxWidth:12,font:{size:11}}}} , cutout:'62%'}
+  });
+
+  // ---- Receita por modelo (top 10) ----
+  const modeloSorted = Object.entries(modeloReceita).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  charts.modelo = new Chart(document.getElementById('chartModelo'), {
+    type:'bar',
+    data:{ labels: modeloSorted.map(m=>m[0]), datasets:[{
+      label:'Receita', data: modeloSorted.map(m=>m[1]),
+      backgroundColor: COLORS.gold, borderRadius:2
+    }]},
+    options:{
+      indexAxis:'y',
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label: ctx=>fmtUSD(ctx.parsed.x)}}},
+      scales:{
+        x:{grid:{color:COLORS.line}, ticks:{callback:v=>fmtUSDshort(v)}},
+        y:{grid:{display:false}, ticks:{font:{size:11}}}
+      }
+    }
+  });
+
+  // ---- Forma de pagamento ----
+  const pagMap = {};
+  data.forEach(d=>{ pagMap[d['Forma de Pagamento']] = (pagMap[d['Forma de Pagamento']]||0)+1; });
+  const pagLabels = Object.keys(pagMap).sort((a,b)=>pagMap[b]-pagMap[a]);
+  charts.pagamento = new Chart(document.getElementById('chartPagamento'), {
+    type:'pie',
+    data:{ labels: pagLabels, datasets:[{
+      data: pagLabels.map(p=>pagMap[p]),
+      backgroundColor: PALETTE, borderColor:'#0c0d0f', borderWidth:2
+    }]},
+    options:{ plugins:{legend:{position:'right', labels:{boxWidth:12,font:{size:11}}}} }
+  });
+
+  // ---- Top vendedores ----
+  const vendMap = {};
+  data.forEach(d=>{ vendMap[d['Vendedor']] = (vendMap[d['Vendedor']]||0) + d['Preço de Venda (USD)']; });
+  const vendSorted = Object.entries(vendMap).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  charts.vendedor = new Chart(document.getElementById('chartVendedor'), {
+    type:'bar',
+    data:{ labels: vendSorted.map(v=>v[0]), datasets:[{
+      label:'Receita', data: vendSorted.map(v=>v[1]),
+      backgroundColor: COLORS.green, borderRadius:2
+    }]},
+    options:{
+      indexAxis:'y',
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label: ctx=>fmtUSD(ctx.parsed.x)}}},
+      scales:{
+        x:{grid:{color:COLORS.line}, ticks:{callback:v=>fmtUSDshort(v), font:{size:10}}},
+        y:{grid:{display:false}, ticks:{font:{size:10}}}
+      }
+    }
+  });
+
+  // ---- Vendas por estado ----
+  const estMap = {};
+  data.forEach(d=>{ estMap[d['Estado']] = (estMap[d['Estado']]||0)+1; });
+  const estSorted = Object.entries(estMap).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  charts.estado = new Chart(document.getElementById('chartEstado'), {
+    type:'bar',
+    data:{ labels: estSorted.map(e=>e[0]), datasets:[{
+      label:'Vendas', data: estSorted.map(e=>e[1]),
+      backgroundColor: COLORS.silver, borderRadius:2, maxBarThickness:24
+    }]},
+    options:{
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{grid:{display:false}, ticks:{font:{size:10}}},
+        y:{grid:{color:COLORS.line}, ticks:{stepSize:1, precision:0}}
+      }
+    }
+  });
+
+  // ---- Scatter preço x milhas ----
+  charts.scatter = new Chart(document.getElementById('chartScatter'), {
+    type:'scatter',
+    data:{ datasets:[{
+      label:'Veículos',
+      data: data.map(d=>({x:d['Quilometragem (mi)'], y:d['Preço de Venda (USD)']})),
+      backgroundColor: 'rgba(200,16,46,0.6)',
+      pointRadius:4, pointHoverRadius:6
+    }]},
+    options:{
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label: ctx=>`${ctx.parsed.x.toLocaleString()} mi · ${fmtUSD(ctx.parsed.y)}`}}},
+      scales:{
+        x:{title:{display:true, text:'Milhas', color:COLORS.muted, font:{size:11}}, grid:{color:COLORS.line}},
+        y:{title:{display:true, text:'Preço (USD)', color:COLORS.muted, font:{size:11}}, grid:{color:COLORS.line}, ticks:{callback:v=>fmtUSDshort(v)}}
+      }
+    }
+  });
+
+  // ---- Table ----
+  const sorted = [...data].sort((a,b)=>{
+    let va = a[sortState.key], vb = b[sortState.key];
+    if (typeof va === 'string'){ va = va.toLowerCase(); vb = vb.toLowerCase(); }
+    if (va < vb) return sortState.dir === 'asc' ? -1 : 1;
+    if (va > vb) return sortState.dir === 'asc' ? 1 : -1;
+    return 0;
+  });
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = sorted.map(d=>`
+    <tr>
+      <td>${d['ID Venda']}</td>
+      <td>${d['Data da Venda']}</td>
+      <td>${d['Cliente']}</td>
+      <td>${d['Modelo Porsche']}</td>
+      <td>${d['Ano do Modelo']}</td>
+      <td>${fmtUSD(d['Preço de Venda (USD)'])}</td>
+      <td>${d['Quilometragem (mi)'].toLocaleString()}</td>
+      <td>${d['Forma de Pagamento']}</td>
+      <td>${d['Cidade']}</td>
+      <td>${d['Estado']}</td>
+      <td>${d['Vendedor']}</td>
+      <td><span class="badge ${badgeClass(d['Status de Entrega'])}">${d['Status de Entrega']}</span></td>
+    </tr>
+  `).join('');
+}
+
+render();
+</script>
+</body>
+</html>
